@@ -175,7 +175,7 @@ mark {
   border-radius: 2px;
 }
 
-.close {
+.close, .up {
   flex: none;
   width: 22px;
   height: 22px;
@@ -189,8 +189,22 @@ mark {
   visibility: hidden;
 }
 
-.item:hover .close, .item[aria-selected="true"] .close { visibility: visible; }
-.close:hover { background: var(--hover); color: var(--fg); }
+.item:hover .close, .item[aria-selected="true"] .close,
+.item:hover .up:not(.off), .item[aria-selected="true"] .up:not(.off) { visibility: visible; }
+.close:hover, .up:hover { background: var(--hover); color: var(--fg); }
+.up { font-size: 15px; }
+.up.off { visibility: hidden !important; pointer-events: none; }
+
+/* Кнопки действий стоят рядом, без большого зазора между ними */
+.up + .close { margin-left: -8px; }
+
+/* Вспышка строки после переноса: в режимах, где строка не меняет места, иначе не видно, что что-то произошло */
+.item.flash { animation: flash 0.9s ease-out; }
+@keyframes flash {
+  from { background: var(--mark); }
+  to { background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .item.flash { animation: none; } }
 
 .section {
   padding: 8px 10px 2px;

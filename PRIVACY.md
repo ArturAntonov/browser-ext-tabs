@@ -36,7 +36,7 @@
 
 ## Разрешения
 
-- `tabs` — читать заголовки, адреса и время последнего просмотра вкладок, переключаться на найденную вкладку и закрывать её по кнопке «×».
+- `tabs` — читать заголовки, адреса и время последнего просмотра вкладок, переключаться на найденную вкладку, закрывать её по кнопке «×» и переносить в правый край её группы по кнопке «↑».
 - `tabGroups` — читать названия и цвета групп вкладок.
 - `storage` — помнить вкладку для «Вернуться», отметку, что вы прочитали уведомление при первом запуске, и выбранную сортировку.
 
@@ -62,6 +62,6 @@ The extension does not collect, store on any server, or share your data. Everyth
 
 **Diagnostics button.** When clicked, copies a technical report to the clipboard (available tab fields, domains and the first 30 characters of tab titles). It is not sent anywhere.
 
-**Permissions.** `tabs` — read tab titles, URLs and last-viewed times, switch to a tab, close a tab with the "×" button. `tabGroups` — read tab group names and colors. `storage` — remember the tab for "Go back" the flag that you read the first-launch notice, and your sort choice.
+**Permissions.** `tabs` — read tab titles, URLs and last-viewed times, switch to a tab, close a tab with the "×" button, move a tab to the far end of its group with the "↑" button. `tabGroups` — read tab group names and colors. `storage` — remember the tab for "Go back" the flag that you read the first-launch notice, and your sort choice.
 
 **Contact:** artur_septem@vk.com

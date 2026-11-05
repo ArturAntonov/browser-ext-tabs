@@ -14,7 +14,7 @@
 
 | Что | Файл |
 |---|---|
-| Пакет | `tab-search.zip` (`npm run zip`), версия **1.4.0** |
+| Пакет | `tab-search.zip` (`npm run zip`), версия **1.5.0** |
 | Иконка магазина 128×128 | лежит в пакете: `extension/icons/icon-128.png` |
 | Малая промо-плитка 440×280 (обязательна, одна на все языки) | [promo-440x280-notext.png](promo-440x280-notext.png): только иконка, без текста |
 | Скриншоты 1280×800 (минимум один, до пяти), русские | [chrome/screenshots/ru/](chrome/screenshots/ru/) |
@@ -55,7 +55,8 @@ How to use:
 - matches in the current group come first, then other groups and windows, each labelled with where the tab is;
 - the Order / Activity switch sorts tabs by their position in the browser or by when you last viewed them, so the tab you just worked with comes first;
 - tabs with identical titles show their full address;
-- ↑/↓ to select, Enter to open, × to close a tab.
+- ↑ on hover moves a tab to the end of the tab bar (the top of the list in Order mode), × closes it;
+- ↑/↓ to select, Enter to open.
 
 Go back: the extension remembers the tab you came from via search. The "Go back" row is first in the list, so Enter takes you back.
 
@@ -76,7 +77,8 @@ Privacy: no network requests, nothing leaves your browser. Tab titles and addres
 - сначала показываются совпадения в текущей группе, затем в остальных группах и окнах — с подписью, где лежит вкладка;
 - переключатель «Порядок / Активность» выбирает сортировку: как вкладки стоят в браузере или по времени последнего просмотра — так проще найти вкладку, с которой только что работали;
 - у вкладок с одинаковыми заголовками виден полный адрес;
-- ↑/↓ — выбрать, Enter — перейти, × — закрыть вкладку.
+- ↑ при наведении переносит вкладку в конец панели вкладок (в режиме «Порядок» — наверх списка), × закрывает её;
+- ↑/↓ — выбрать, Enter — перейти.
 
 Вернуться назад: расширение помнит вкладку, с которой вы перешли через поиск. Строка «Вернуться» стоит первой в списке — Enter возвращает назад.
 
@@ -95,7 +97,7 @@ Privacy: no network requests, nothing leaves your browser. Tab titles and addres
 
 **Обоснование разрешений** (по одному полю на каждое):
 
-- `tabs` — Reads the list of open tabs (title, URL, icon, window, position, pinned state, last-viewed time) to show and search them in the extension popup, switches to the tab the user selects, and closes a tab when the user clicks ×. Titles and URLs are not saved or sent anywhere.
+- `tabs` — Reads the list of open tabs (title, URL, icon, window, position, pinned state, last-viewed time) to show and search them in the extension popup, switches to the tab the user selects, closes a tab when the user clicks ×, and moves a tab to the far end of its group when the user clicks ↑. Titles and URLs are not saved or sent anywhere.
 - `tabGroups` — Reads tab group names and colors to show the tabs of the current group and to label which group a found tab belongs to.
 - `storage` — Stores the ID of the tab the user left via search (session storage, cleared when the browser closes) for the Go back feature, a flag that the user accepted the first-run notice, and the chosen sort mode. No tab content is stored.
 
@@ -117,7 +119,9 @@ Privacy: no network requests, nothing leaves your browser. Tab titles and addres
 - Платных функций нет.
 - Форма может спросить статус trader / non-trader (требование ЕС). Выбор зависит от тебя; я не юрист.
 
-## Порядок обновления до 1.4.0
+## Порядок обновления до 1.5.0
+
+Первая загрузка с несколькими языками (английский добавился в 1.4.0, в магазин он ещё не уходил) плюс кнопка «наверх» из 1.5.0.
 
 1. Package → Upload new package → `tab-search.zip`.
 2. Store listing → язык вверху: для каждого из двух языков вставить подробное описание и заменить скриншоты (папки `ru/` и `en/`).

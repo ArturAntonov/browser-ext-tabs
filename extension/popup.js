@@ -6,7 +6,7 @@ import { hasConsent, giveConsent } from './consent.js';
 import { getSort, setSort } from './prefs.js';
 import { t, tabsCount, uiLang } from './i18n.js';
 import {
-  resolveContext, isCurrent, inGroup, loadAllTabs, jumpTo, getReturnTab, closeTab, diagnostics,
+  resolveContext, isCurrent, inGroup, loadAllTabs, jumpTo, getReturnTab, closeTab, moveToTop, canMoveToTop, diagnostics,
 } from './scope.js';
 
 const GROUP_COLORS = {
@@ -175,6 +175,21 @@ function tabRow(row, i) {
     li.classList.add('return');
     li.prepend(el('span', 'return-icon', '↩'));
   } else {
+    // «Наверх» работает в любом виде списка и у любой вкладки: двигается панель браузера, а не строка.
+    // Место под кнопку держим у всех строк, чтобы крестики не плясали; у вкладок, которым двигаться некуда
+    // (закреплённые, уже крайние в своей группе), кнопка скрыта.
+    const up = el('button', 'up', '↑');
+    if (canMoveToTop(state.tabs, tab)) {
+      up.title = t('moveTop');
+      up.addEventListener('click', (e) => {
+        e.stopPropagation();
+        moveRow(i);
+      });
+    } else {
+      up.classList.add('off');
+      up.tabIndex = -1;
+    }
+    li.append(up);
     const close = el('button', 'close', '×');
     close.title = t('closeTab');
     close.addEventListener('click', (e) => {
@@ -275,6 +290,27 @@ async function removeRow(i) {
   state.tabs = state.tabs.filter((t) => t.id !== row.tab.id);
   update();
   select(Math.min(i, state.rows.length - 1));
+}
+
+async function moveRow(i) {
+  const row = state.rows[i];
+  if (!row || row.kind !== 'tab') return;
+  try {
+    await moveToTop(state.tabs, row.tab);
+  } catch (e) {
+    console.warn('tabs.move failed', e); // например, вкладку уже закрыли — просто перечитаем список
+  }
+  state.tabs = await loadAllTabs();
+  update();
+  const moved = state.rows.findIndex((r) => r.kind === 'tab' && r.tab.id === row.tab.id);
+  if (moved !== -1) {
+    select(moved);
+    // В режиме «Активность» и в поиске строка остаётся на месте — вспышкой показываем, что вкладка переехала.
+    const node = list.querySelectorAll('.item')[moved];
+    node?.classList.add('flash');
+    node?.addEventListener('animationend', () => node.classList.remove('flash'), { once: true });
+  }
+  input.focus();
 }
 
 input.addEventListener('input', () => {

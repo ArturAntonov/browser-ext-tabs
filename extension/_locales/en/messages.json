@@ -180,6 +180,10 @@
     "message": "Close tab",
     "description": "Tooltip of the × button"
   },
+  "moveTop": {
+    "message": "Move to the end of the tab bar (top of the list in Order mode)",
+    "description": "Tooltip of the up-arrow button that moves a tab to the end of the tab bar (within its group); the list does not move in Activity mode or search"
+  },
   "sectionCurrentGroup": {
     "message": "In the current group",
     "description": "Results section"

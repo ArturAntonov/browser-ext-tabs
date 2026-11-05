@@ -94,6 +94,19 @@
       async update(id, props) { log('tabs.update', id, props); },
       async get(id) { const t = tabs.find((x) => x.id === id); if (!t) throw new Error('no tab'); return t; },
       async remove(id) { log('tabs.remove', id); tabs = tabs.filter((t) => t.id !== id); },
+      // Как в Chrome: вкладка встаёт ровно на index (-1 — в конец окна), остальные сдвигаются. Группа не меняется.
+      async move(id, { index }) {
+        log('tabs.move', id, index);
+        const tab = tabs.find((x) => x.id === id);
+        if (!tab) throw new Error('no tab');
+        const sameWindow = tabs.filter((t) => t.windowId === tab.windowId).sort((a, b) => a.index - b.index);
+        const order = sameWindow.filter((t) => t !== tab);
+        order.splice(index < 0 ? order.length : Math.min(index, order.length), 0, tab);
+        const first = Math.min(...sameWindow.map((t) => t.index));
+        order.forEach((t, k) => { t.index = first + k; });
+        window.__moves = (window.__moves || []).concat([[id, index]]);
+        return tab;
+      },
     },
     windows: {
       async update(id, props) { log('windows.update', id, props); },

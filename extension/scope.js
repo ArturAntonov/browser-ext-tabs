@@ -5,7 +5,7 @@ export function groupsApiAvailable() {
   return typeof chrome !== 'undefined' && typeof chrome.tabGroups?.query === 'function';
 }
 
-const NO_GROUP = () => chrome.tabGroups?.TAB_GROUP_ID_NONE ?? -1;
+const NO_GROUP = () => (typeof chrome !== 'undefined' ? chrome.tabGroups?.TAB_GROUP_ID_NONE : undefined) ?? -1;
 
 export function inGroup(tab) {
   return typeof tab.groupId === 'number' && tab.groupId !== NO_GROUP();
@@ -62,6 +62,29 @@ export async function jumpTo(tab, fromTabId) {
 
 export function closeTab(tab) {
   return chrome.tabs.remove(tab.id);
+}
+
+// «Наверх списка» = самое правое место на панели вкладок. Но в своей области: index -1 вытащил бы вкладку
+// из группы Chrome (проверено на живом Chrome), поэтому берём самый правый индекс среди её соседей —
+// по группе Chrome, по группе Яндекса (spaceId) или по всему окну, если вкладка вне групп.
+function sameArea(a, b) {
+  if (hasSpace(a)) return a.spaceId === b.spaceId;
+  if (inGroup(a)) return a.groupId === b.groupId;
+  return true;
+}
+
+export function topIndex(tabs, tab) {
+  const peers = tabs.filter((t) => t.windowId === tab.windowId && !t.pinned && sameArea(tab, t));
+  return Math.max(tab.index, ...peers.map((t) => t.index));
+}
+
+// Закреплённые остаются слева, их не двигаем. Уже самая правая в своей области — двигать нечего.
+export function canMoveToTop(tabs, tab) {
+  return !tab.pinned && topIndex(tabs, tab) > tab.index;
+}
+
+export async function moveToTop(tabs, tab) {
+  if (canMoveToTop(tabs, tab)) await chrome.tabs.move(tab.id, { index: topIndex(tabs, tab) });
 }
 
 // Снимок того, что браузер отдаёт расширению, — чтобы понять, как устроены группы Яндекса.

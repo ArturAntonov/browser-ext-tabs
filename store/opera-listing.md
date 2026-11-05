@@ -73,6 +73,16 @@ Note: the interface is currently in Russian.
 
 ## Что нового (changelog для версий)
 
+### 1.5.0 (после 1.3.0; в Opera пока 1.1.0)
+
+RU:
+- Кнопка «↑» при наведении на строку переносит вкладку в правый край панели вкладок (в режиме «Порядок» — наверх списка). Вкладка остаётся в своей группе. Работает в любом режиме, в том числе в поиске.
+- Интерфейс на английском и русском (1.4.0), название на английском — Infinite Tab Search.
+
+EN:
+- An "↑" button on hover moves a tab to the end of the tab bar (the top of the list in "Order" mode). The tab stays in its group. Works in every mode, including search.
+- English and Russian interface (1.4.0); the English name is Infinite Tab Search.
+
 ### 1.3.0 (в Opera пока 1.1.0, эти изменения войдут в следующее обновление)
 
 RU:
