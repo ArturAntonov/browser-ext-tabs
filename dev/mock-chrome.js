@@ -1,6 +1,7 @@
 // Подмена chrome.* для просмотра popup в обычной вкладке. ?nogroups — браузер без API групп,
 // ?ungrouped — активная вкладка вне группы, ?yandex — группы браузера не видны расширению,
 // ?store — правдоподобный набор вкладок для скриншотов в каталог, ?firstrun — первый запуск (уведомление), ?sort=activity — выбрана сортировка «Активность», ?lang=en — английский интерфейс.
+// tabs.move ведёт себя как Chrome (группа по соседям, зажатие у закреплённых), сделанные переносы — в window.__moves.
 (() => {
   const params = new URLSearchParams(location.search);
   const noGroups = params.has('nogroups');
@@ -70,8 +71,9 @@
   let tabs = store ? storeData.map(([title, url, groupId, windowId, favIconUrl, pinned = false], i, all) => ({
     id: i + 1, index: i, windowId, title, url, favIconUrl, pinned, groupId, active: i === all.length - 1,
     lastAccessed: STORE_NOW - STORE_AGO_MIN[i] * 60000,
-  })) : raw.map(([title, url, groupId, windowId = 1], i) => ({
-    id: i + 1, index: i, windowId, title, url, active: i === 7 || i === 8,
+  })) : raw.map(([title, url, groupId, windowId = 1], i, all) => ({
+    // index, как в Chrome, свой в каждом окне и идёт с нуля
+    id: i + 1, index: all.slice(0, i).filter((r) => (r[3] ?? 1) === windowId).length, windowId, title, url, active: i === 7 || i === 8,
     groupId: noGroups ? undefined : yandex ? NONE : groupId, pinned: yandex && i < 2,
     // В Яндексе группа — нестандартное поле spaceId; группа 7 → 1001, 8 и без группы → 1002.
     ...(yandex ? { spaceId: windowId === 2 ? 2001 : groupId === 7 ? 1001 : 1002 } : {}), lastAccessed: 1000 + ((i * 37) % 11),
@@ -83,29 +85,41 @@
 
   window.chrome = {
     tabs: {
+      // Как в Chrome — копии: изменения после переноса видны, только если перечитать вкладки.
       async query(q) {
         window.__tabQueries = (window.__tabQueries || 0) + 1; // для проверки: до согласия вкладки не читаются
         return tabs.filter((t) =>
           (q.active === undefined || t.active === q.active) &&
           (!q.currentWindow || t.windowId === 1) &&
           (q.groupId === undefined || t.groupId === q.groupId) &&
-          (q.windowId === undefined || t.windowId === q.windowId));
+          (q.windowId === undefined || t.windowId === q.windowId)).map((t) => ({ ...t }));
       },
       async update(id, props) { log('tabs.update', id, props); },
-      async get(id) { const t = tabs.find((x) => x.id === id); if (!t) throw new Error('no tab'); return t; },
+      async get(id) { const t = tabs.find((x) => x.id === id); if (!t) throw new Error('no tab'); return { ...t }; },
       async remove(id) { log('tabs.remove', id); tabs = tabs.filter((t) => t.id !== id); },
-      // Как в Chrome: вкладка встаёт ровно на index (-1 — в конец окна), остальные сдвигаются. Группа не меняется.
+      // Как в Chrome (опыты scripts/probe-tabs-api.mjs, docs/spec-drag-reorder.md §3): вкладку вынимают и ставят
+      // ровно на index (-1 — в конец окна), остальные сдвигаются. Индекс молча зажимается: незакреплённая
+      // не заходит в зону закреплённых, закреплённая — в зону незакреплённых. Группу Chrome выбирает сам
+      // по итоговым соседям: между двумя вкладками одной группы — в ней; на стыке — остаётся в своей группе,
+      // если касается её, иначе свободная; на краю чужой группы в неё не вступает. spaceId Яндекса не меняется.
       async move(id, { index }) {
         log('tabs.move', id, index);
         const tab = tabs.find((x) => x.id === id);
         if (!tab) throw new Error('no tab');
-        const sameWindow = tabs.filter((t) => t.windowId === tab.windowId).sort((a, b) => a.index - b.index);
-        const order = sameWindow.filter((t) => t !== tab);
-        order.splice(index < 0 ? order.length : Math.min(index, order.length), 0, tab);
-        const first = Math.min(...sameWindow.map((t) => t.index));
-        order.forEach((t, k) => { t.index = first + k; });
+        const order = tabs.filter((t) => t.windowId === tab.windowId && t !== tab).sort((a, b) => a.index - b.index);
+        const pinnedCount = order.filter((t) => t.pinned).length;
+        let at = index < 0 ? order.length : Math.min(index, order.length);
+        at = tab.pinned ? Math.min(at, pinnedCount) : Math.max(at, pinnedCount);
+        order.splice(at, 0, tab);
+        order.forEach((t, k) => { t.index = k; });
+        if (!noGroups && !tab.pinned) {
+          const left = order[at - 1]?.groupId ?? NONE;
+          const right = order[at + 1]?.groupId ?? NONE;
+          if (left !== NONE && left === right) tab.groupId = left;
+          else if (tab.groupId !== left && tab.groupId !== right) tab.groupId = NONE;
+        }
         window.__moves = (window.__moves || []).concat([[id, index]]);
-        return tab;
+        return { ...tab };
       },
     },
     windows: {

@@ -24,16 +24,16 @@
     "description": "Sort by tab position"
   },
   "sortOrderHint": {
-    "message": "As tabs are in the browser: right to left, newest first",
-    "description": "Tooltip"
+    "message": "As tabs are in the browser: right to left, newest first. Drag rows to reorder tabs",
+    "description": "Tooltip of the Order sort button; mentions that rows can be dragged in this mode"
   },
   "sortActivity": {
     "message": "Activity",
     "description": "Sort by last viewed time"
   },
   "sortActivityHint": {
-    "message": "Recently viewed first",
-    "description": "Tooltip"
+    "message": "Recently viewed first. Switch to Order to drag tabs into place",
+    "description": "Tooltip of the Activity sort button; mentions that dragging is available in Order mode only"
   },
   "diagnostics": {
     "message": "Diagnostics",
@@ -182,7 +182,11 @@
   },
   "moveTop": {
     "message": "Move to the end of the tab bar (top of the list in Order mode)",
-    "description": "Tooltip of the up-arrow button that moves a tab to the end of the tab bar (within its group); the list does not move in Activity mode or search"
+    "description": "Tooltip of the up-arrow button that moves a tab to the end of the tab bar (within its group); in Activity mode the row stays in place"
+  },
+  "dragHint": {
+    "message": "Drag to reorder (or Alt+↑/↓)",
+    "description": "Tooltip of the six-dot drag handle on the left of a row (Order mode); Alt+Up/Down moves the selected row by one position"
   },
   "sectionCurrentGroup": {
     "message": "In the current group",

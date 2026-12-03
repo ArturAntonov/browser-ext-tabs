@@ -6,8 +6,9 @@ import { hasConsent, giveConsent } from './consent.js';
 import { getSort, setSort } from './prefs.js';
 import { t, tabsCount, uiLang } from './i18n.js';
 import {
-  resolveContext, isCurrent, inGroup, loadAllTabs, jumpTo, getReturnTab, closeTab, moveToTop, canMoveToTop, diagnostics,
+  resolveContext, isCurrent, inGroup, loadAllTabs, jumpTo, getReturnTab, closeTab, moveToTop, canMoveToTop, moveTab, diagnostics,
 } from './scope.js';
+import { sectionOf, gapAt, planMove, canDrop, canDrag } from './reorder.js';
 
 const GROUP_COLORS = {
   grey: '#5f6368', blue: '#1a73e8', red: '#d93025', yellow: '#f9ab00', green: '#188038',
@@ -19,9 +20,11 @@ const state = {
   tabs: [],
   returnTab: null,
   rows: [], // { kind: 'return' | 'tab', tab, ... }
+  draggable: [], // по строке: есть ли у неё ручка (см. renderList)
   selected: 0,
   query: '',
   sort: SORT_ORDER,
+  moving: false, // идёт tabs.move и перечитывание: новые переносы ждут, иначе считались бы по старым индексам
 };
 
 const el = (tag, cls, text) => {
@@ -170,10 +173,19 @@ function tabRow(row, i) {
   const address = full ? displayUrl(row.url, badge ? 48 : 64) : row.host || row.url;
   sub.append(highlight(address, state.query));
   text.append(title, sub);
-  li.append(favicon(tab), text);
+  // Слот 16 px слева у всех строк: ручка у тех, что можно перетащить, «↩» у строки «Вернуться», у остальных
+  // пусто — так значки сайтов стоят ровно. Нет ручки — значит, бросить строку некуда.
+  const slot = el('span', 'slot');
+  if (row.kind === 'return') {
+    slot.classList.add('return-icon');
+    slot.textContent = '↩';
+  } else if (state.draggable[i]) {
+    slot.classList.add('grip');
+    slot.title = t('dragHint');
+  }
+  li.append(slot, favicon(tab), text);
   if (row.kind === 'return') {
     li.classList.add('return');
-    li.prepend(el('span', 'return-icon', '↩'));
   } else {
     // «Наверх» работает в любом виде списка и у любой вкладки: двигается панель браузера, а не строка.
     // Место под кнопку держим у всех строк, чтобы крестики не плясали; у вкладок, которым двигаться некуда
@@ -198,19 +210,26 @@ function tabRow(row, i) {
     });
     li.append(close);
   }
-  li.addEventListener('click', () => open(i));
+  li.addEventListener('click', () => {
+    if (!swallowClick) open(i);
+  });
   li.addEventListener('mousemove', () => {
     if (state.selected !== i) select(i);
   });
+  if (state.draggable[i]) li.addEventListener('pointerdown', (e) => press(e, i));
   return li;
 }
 
 function renderList() {
   list.replaceChildren();
   const searching = state.query.trim() !== '';
+  // Перетаскивание — только в «Порядке»: там список повторяет панель вкладок. В «Активности» порядок задаёт
+  // время просмотра, а его браузер записать не даёт.
+  const reorderable = state.sort === SORT_ORDER;
+  state.draggable = state.rows.map((_, i) => reorderable && canDrag(state.rows, i));
   let lastSection = null;
   state.rows.forEach((row, i) => {
-    const section = row.kind === 'return' ? 'return' : row.current ? 'current' : 'other';
+    const section = sectionOf(row);
     if (searching && section !== lastSection) {
       const label = section === 'current'
         ? (state.ctx.group || state.ctx.spaceId != null ? t('sectionCurrentGroup') : t('sectionCurrentWindow'))
@@ -238,6 +257,7 @@ function select(i) {
 }
 
 function update() {
+  if (drag) cancelDrag(); // строки сейчас перерисуются — тащить больше нечего
   const { ctx } = state;
   const results = arrangeResults(state.tabs, state.query, (tab) => isCurrent(ctx, tab), state.sort)
     .map((r) => ({ ...r, kind: 'tab' }));
@@ -292,25 +312,186 @@ async function removeRow(i) {
   select(Math.min(i, state.rows.length - 1));
 }
 
-async function moveRow(i) {
-  const row = state.rows[i];
-  if (!row || row.kind !== 'tab') return;
+// Перенос вкладки на панели — кнопкой «↑», перетаскиванием или Alt+↑/↓. После него раскладку перечитываем:
+// индексы, которые возвращает tabs.move, бывают устаревшими, а группу Chrome мог сменить сам.
+async function relocate(tabId, move) {
+  state.moving = true;
   try {
-    await moveToTop(state.tabs, row.tab);
-  } catch (e) {
-    console.warn('tabs.move failed', e); // например, вкладку уже закрыли — просто перечитаем список
+    try {
+      await move();
+    } catch (e) {
+      console.warn('tabs.move failed', e); // например, вкладку уже закрыли — просто перечитаем список
+    }
+    state.tabs = await loadAllTabs();
+    update();
+  } finally {
+    state.moving = false;
   }
-  state.tabs = await loadAllTabs();
-  update();
-  const moved = state.rows.findIndex((r) => r.kind === 'tab' && r.tab.id === row.tab.id);
+  const moved = state.rows.findIndex((r) => r.kind === 'tab' && r.tab.id === tabId);
   if (moved !== -1) {
     select(moved);
-    // В режиме «Активность» и в поиске строка остаётся на месте — вспышкой показываем, что вкладка переехала.
+    // В режиме «Активность» строка остаётся на месте, а после переноса в «Порядке» её легко потерять глазами —
+    // вспышкой показываем, какая вкладка переехала.
     const node = list.querySelectorAll('.item')[moved];
     node?.classList.add('flash');
     node?.addEventListener('animationend', () => node.classList.remove('flash'), { once: true });
   }
   input.focus();
+}
+
+function moveRow(i) {
+  const row = state.rows[i];
+  if (!row || row.kind !== 'tab' || state.moving) return;
+  relocate(row.tab.id, () => moveToTop(state.tabs, row.tab));
+}
+
+function reorder(plan) {
+  if (plan) relocate(plan.tabId, () => moveTab(plan.tabId, plan.index));
+}
+
+// Alt+↑/↓ — то же, что бросок над предыдущей или под следующей строкой, с теми же ограничениями.
+function nudge(dir) {
+  if (state.sort !== SORT_ORDER || state.moving || drag) return;
+  const i = state.selected;
+  const next = i + dir;
+  if (next < 0 || next >= state.rows.length) return;
+  reorder(planMove(state.rows, i, gapAt(state.rows, next, dir > 0)));
+}
+
+// Перетаскивание — на pointer events, а не на HTML5 drag-and-drop: нужны своя линия вставки, запрет бросать
+// в части списка, автопрокрутка у краёв (окно не выше 580 px) и отмена по Esc.
+const DRAG_THRESHOLD = 5; // px: меньший сдвиг — обычный клик, переход на вкладку
+const SCROLL_EDGE = 32; // px от края списка, где он начинает сам прокручиваться
+let drag = null; // { from, li, items, pointerId, x0, y0, y, active, cancelled, gap, marked, raf }
+let swallowClick = false; // клик, который браузер шлёт после отпускания мыши, не должен открывать вкладку
+
+function press(e, i) {
+  // «↑» и «×» — свои кнопки, перетаскивание с них не начинается.
+  if (e.button !== 0 || e.target.closest('button') || state.moving || drag) return;
+  e.preventDefault(); // фокус остаётся в строке поиска, текст не выделяется; клик при этом всё равно придёт
+  drag = {
+    from: i, li: e.currentTarget, items: null, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, y: e.clientY,
+    active: false, cancelled: false, gap: null, marked: null, raf: 0,
+  };
+  window.addEventListener('pointermove', onDragMove);
+  window.addEventListener('pointerup', onDragEnd);
+  window.addEventListener('pointercancel', onDragEnd);
+  window.addEventListener('keydown', onDragKey, true);
+}
+
+function onDragMove(e) {
+  if (e.pointerId !== drag.pointerId || drag.cancelled) return;
+  drag.y = e.clientY;
+  if (!drag.active) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) <= DRAG_THRESHOLD) return;
+    startDrag();
+  }
+  trackGap();
+}
+
+function startDrag() {
+  drag.active = true;
+  drag.items = [...list.querySelectorAll('.item')];
+  try {
+    drag.li.setPointerCapture(drag.pointerId); // движения мыши приходят и за краем окна — для автопрокрутки
+  } catch {
+    // указатель уже отпущен — тогда и захватывать нечего
+  }
+  window.getSelection()?.removeAllRanges();
+  drag.li.classList.add('dragging');
+  document.body.classList.add('dragging');
+  if (state.selected !== drag.from) select(drag.from);
+  drag.raf = requestAnimationFrame(autoScroll);
+}
+
+// Промежуток под указателем: над серединой строки — над ней, ниже — под ней. Указатель на заголовке раздела —
+// к ближайшему краю: низ раздела выше или верх раздела ниже заголовка.
+function gapFromPoint(y) {
+  const { items } = drag;
+  for (let i = 0; i < items.length; i++) {
+    const r = items[i].getBoundingClientRect();
+    if (y < r.top) {
+      if (i === 0) return gapAt(state.rows, 0, false);
+      const prev = items[i - 1].getBoundingClientRect();
+      return y - prev.bottom < r.top - y ? gapAt(state.rows, i - 1, true) : gapAt(state.rows, i, false);
+    }
+    if (y < r.bottom) return gapAt(state.rows, i, y >= r.top + r.height / 2);
+  }
+  return gapAt(state.rows, items.length - 1, true);
+}
+
+function trackGap() {
+  const gap = gapFromPoint(drag.y);
+  const own = gap.u === drag.from || gap.l === drag.from;
+  const ok = canDrop(state.rows, drag.from, gap);
+  drag.gap = ok ? gap : null;
+  markGap(drag.gap);
+  // Своё место — не запрет: линии нет, но и курсора «нельзя» тоже, бросок просто ничего не сделает.
+  document.body.classList.toggle('drop-forbidden', !ok && !own);
+}
+
+// Линия вставки рисуется краем строки: под U, а если U нет — над L.
+function markGap(gap) {
+  drag.marked?.classList.remove('drop-above', 'drop-below');
+  drag.marked = null;
+  if (!gap) return;
+  const node = gap.u != null ? drag.items[gap.u] : drag.items[gap.l];
+  node.classList.add(gap.u != null ? 'drop-below' : 'drop-above');
+  drag.marked = node;
+}
+
+function autoScroll() {
+  if (!drag?.active) return;
+  const r = list.getBoundingClientRect();
+  let over = 0;
+  if (drag.y < r.top + SCROLL_EDGE) over = drag.y - (r.top + SCROLL_EDGE);
+  else if (drag.y > r.bottom - SCROLL_EDGE) over = drag.y - (r.bottom - SCROLL_EDGE);
+  if (over) {
+    // Чем ближе к краю (или дальше за ним), тем быстрее; не меньше 1 px за кадр, иначе дробный шаг теряется.
+    const before = list.scrollTop;
+    list.scrollTop += Math.sign(over) * Math.min(20, Math.ceil(Math.abs(over) / 3));
+    if (list.scrollTop !== before) trackGap();
+  }
+  drag.raf = requestAnimationFrame(autoScroll);
+}
+
+function clearDragView() {
+  cancelAnimationFrame(drag.raf);
+  markGap(null);
+  drag.li.classList.remove('dragging');
+  document.body.classList.remove('dragging', 'drop-forbidden');
+}
+
+// Esc или перерисовка списка: перетаскивание отменено, но кнопка мыши ещё нажата — ждём, пока её отпустят,
+// чтобы погасить клик.
+function cancelDrag() {
+  if (drag.active) clearDragView();
+  drag.active = false;
+  drag.cancelled = true;
+}
+
+function onDragKey(e) {
+  if (e.key !== 'Escape' || !drag?.active) return;
+  e.preventDefault(); // иначе Esc закроет окно расширения или очистит строку поиска
+  e.stopPropagation();
+  cancelDrag();
+  input.focus();
+}
+
+function onDragEnd(e) {
+  if (e.pointerId !== drag.pointerId) return;
+  const { active, cancelled, from, gap } = drag;
+  if (active) clearDragView();
+  window.removeEventListener('pointermove', onDragMove);
+  window.removeEventListener('pointerup', onDragEnd);
+  window.removeEventListener('pointercancel', onDragEnd);
+  window.removeEventListener('keydown', onDragKey, true);
+  drag = null;
+  if (!active && !cancelled) return; // мышь не сдвинулась — это клик, он откроет вкладку
+  swallowClick = true;
+  setTimeout(() => { swallowClick = false; }); // клик приходит сразу после pointerup, в той же задаче
+  if (active && e.type === 'pointerup' && gap) reorder(planMove(state.rows, from, gap));
+  else input.focus();
 }
 
 input.addEventListener('input', () => {
@@ -320,7 +501,10 @@ input.addEventListener('input', () => {
 
 input.addEventListener('keydown', (e) => {
   const n = state.rows.length;
-  if (e.key === 'ArrowDown') {
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault(); // иначе курсор в строке поиска прыгает в начало или конец
+    nudge(e.key === 'ArrowUp' ? -1 : 1);
+  } else if (e.key === 'ArrowDown') {
     e.preventDefault();
     if (n) select((state.selected + 1) % n);
   } else if (e.key === 'ArrowUp') {

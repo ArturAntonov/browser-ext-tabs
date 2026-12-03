@@ -24,16 +24,16 @@
     "description": "Sort by tab position"
   },
   "sortOrderHint": {
-    "message": "Как вкладки стоят в браузере: справа налево, новые сверху",
-    "description": "Tooltip"
+    "message": "Как вкладки стоят в браузере: справа налево, новые сверху. Строки можно перетаскивать",
+    "description": "Tooltip of the Order sort button; mentions that rows can be dragged in this mode"
   },
   "sortActivity": {
     "message": "Активность",
     "description": "Sort by last viewed time"
   },
   "sortActivityHint": {
-    "message": "Сначала те, что недавно просматривали",
-    "description": "Tooltip"
+    "message": "Сначала те, что недавно просматривали. Перетаскивать вкладки можно в режиме «Порядок»",
+    "description": "Tooltip of the Activity sort button; mentions that dragging is available in Order mode only"
   },
   "diagnostics": {
     "message": "Диагностика",
@@ -182,7 +182,11 @@
   },
   "moveTop": {
     "message": "В конец панели вкладок (наверх списка в режиме «Порядок»)",
-    "description": "Tooltip of the up-arrow button that moves a tab to the end of the tab bar (within its group); the list does not move in Activity mode or search"
+    "description": "Tooltip of the up-arrow button that moves a tab to the end of the tab bar (within its group); in Activity mode the row stays in place"
+  },
+  "dragHint": {
+    "message": "Перетащите, чтобы поменять порядок (или Alt+↑/↓)",
+    "description": "Tooltip of the six-dot drag handle on the left of a row (Order mode); Alt+Up/Down moves the selected row by one position"
   },
   "sectionCurrentGroup": {
     "message": "В текущей группе",

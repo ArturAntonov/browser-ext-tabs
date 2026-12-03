@@ -1,7 +1,5 @@
 // Чистая логика поиска: без chrome.*, чтобы тестировать в node.
 
-const WORD_BOUNDARY = /[\s\-_./:|·—–()[\]«»"',]/;
-
 export function hostnameOf(url) {
   try {
     return new URL(url).hostname.replace(/^www\./, '');
@@ -63,14 +61,6 @@ export function tokenize(query) {
   return query.toLowerCase().trim().split(/\s+/).filter(Boolean);
 }
 
-// Совпадение в начале строки ценнее, чем в начале слова, а то — ценнее, чем в середине.
-function scoreField(text, token, weight) {
-  const i = text.indexOf(token);
-  if (i === -1) return 0;
-  if (i === 0) return weight * 3;
-  return weight * (WORD_BOUNDARY.test(text[i - 1]) ? 2 : 1);
-}
-
 export const SORT_ORDER = 'order';
 export const SORT_ACTIVITY = 'activity';
 
@@ -87,33 +77,25 @@ function byActivity(a, b) {
 }
 
 // Каждый токен запроса должен найтись в заголовке, домене или URL (логическое И).
-// sort = 'order' — по релевантности, при равной — по положению в полосе; 'activity' — только по недавности.
+function matchesAll(item, tokens) {
+  const title = item.title.toLowerCase();
+  const host = item.host.toLowerCase();
+  const url = item.url.toLowerCase();
+  return tokens.every((token) => title.includes(token) || host.includes(token) || url.includes(token));
+}
+
+// Запрос только отбирает вкладки, порядок задаёт сортировка — и без запроса, и с ним.
+// 'order' — по положению в полосе: результаты — та же панель вкладок, из которой убрано лишнее. Сортировка
+// по релевантности здесь мешала бы перетаскиванию: перенесённая строка отпрыгивала бы на место по совпадению.
+// 'activity' — по недавности.
 export function searchTabs(tabs, query, sort = SORT_ORDER) {
   const tokens = tokenize(query);
-  const byTime = sort === SORT_ACTIVITY ? byActivity : byPosition;
   const items = tabs.map((tab) => {
     const url = tab.url || tab.pendingUrl || '';
-    return { tab, title: tab.title || url, host: hostnameOf(url), url, score: 0 };
+    return { tab, title: tab.title || url, host: hostnameOf(url), url };
   });
-  if (tokens.length === 0) return items.sort(byTime);
-
-  const results = [];
-  for (const item of items) {
-    const title = item.title.toLowerCase();
-    const host = item.host.toLowerCase();
-    const url = item.url.toLowerCase();
-    let total = 0;
-    for (const token of tokens) {
-      const s = Math.max(scoreField(title, token, 3), scoreField(host, token, 2), scoreField(url, token, 1));
-      if (s === 0) {
-        total = 0;
-        break;
-      }
-      total += s;
-    }
-    if (total > 0) results.push({ ...item, score: total });
-  }
-  return sort === SORT_ACTIVITY ? results.sort(byActivity) : results.sort((a, b) => b.score - a.score || byPosition(a, b));
+  const found = tokens.length === 0 ? items : items.filter((item) => matchesAll(item, tokens));
+  return found.sort(sort === SORT_ACTIVITY ? byActivity : byPosition);
 }
 
 // Без запроса — только текущая область. С запросом — сначала совпадения в текущей области,

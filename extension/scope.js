@@ -87,6 +87,12 @@ export async function moveToTop(tabs, tab) {
   if (canMoveToTop(tabs, tab)) await chrome.tabs.move(tab.id, { index: topIndex(tabs, tab) });
 }
 
+// Перестановка перетаскиванием и Alt+↑/↓: индекс считает reorder.js, группу Chrome после переноса
+// выставит сам по соседям, а возвращённые индексы бывают устаревшими — список потом перечитываем.
+export function moveTab(tabId, index) {
+  return chrome.tabs.move(tabId, { index });
+}
+
 // Снимок того, что браузер отдаёт расширению, — чтобы понять, как устроены группы Яндекса.
 export async function diagnostics() {
   const [windows, tabs] = await Promise.all([chrome.windows.getAll(), chrome.tabs.query({})]);

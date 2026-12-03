@@ -1,6 +1,6 @@
 {
   "name": "browser-ext-tabs",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -12,6 +12,7 @@
     "screenshots": "scripts/render-screenshots.sh",
     "promo": "scripts/render-promo.sh",
     "screenshots:chrome": "scripts/render-screenshots.sh chrome",
-    "check:chrome": "node scripts/check-in-chrome.mjs extension"
+    "check:chrome": "node scripts/check-in-chrome.mjs extension",
+    "probe:tabs": "node scripts/probe-tabs-api.mjs"
   }
 }

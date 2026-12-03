@@ -38,16 +38,17 @@ test('все токены должны совпасть', () => {
   assert.deepEqual(ids(searchTabs(tabs, 'jira почта')), []);
 });
 
-test('совпадение в заголовке выше, чем только в URL', () => {
+test('«Порядок», поиск: по положению на панели, совпадение в заголовке не поднимает выше', () => {
   const t = [
-    tab(1, 'Что-то другое', 'https://example.com/tabs'),
-    tab(2, 'Tabs manager', 'https://example.com/x'),
+    tab(1, 'Tabs manager', 'https://example.com/x'),
+    tab(2, 'Что-то другое', 'https://example.com/tabs'),
   ];
   assert.deepEqual(ids(searchTabs(t, 'tabs')), [2, 1]);
+  assert.deepEqual(ids(searchTabs(t, 'tabs', SORT_ORDER)), [2, 1]);
 });
 
-test('начало слова выше, чем середина слова', () => {
-  const t = [tab(1, 'Prototabs', 'https://a.example'), tab(2, 'Proto tabs', 'https://b.example')];
+test('«Порядок», поиск: совпадение в середине слова находит вкладку и не опускает её ниже', () => {
+  const t = [tab(1, 'Proto tabs', 'https://a.example'), tab(2, 'Prototabs', 'https://b.example')];
   assert.deepEqual(ids(searchTabs(t, 'tabs')), [2, 1]);
 });
 
@@ -69,7 +70,7 @@ test('пустой запрос: сначала по окну, потом спр
   assert.deepEqual(ids(searchTabs(t, '')), [2, 3, 1]);
 });
 
-test('при равном весе совпадения — правые вкладки выше', () => {
+test('поиск: правые вкладки выше', () => {
   const t = [tab(2, 'jira b', 'https://b.example'), tab(1, 'jira a', 'https://a.example')];
   assert.deepEqual(ids(searchTabs(t, 'jira')), [2, 1]);
 });
@@ -180,13 +181,28 @@ test('активность, поиск: среди одинаковых заго
   assert.deepEqual(ids(searchTabs(t, 'jaeger', SORT_ACTIVITY)), [2, 3, 1]);
 });
 
-test('поиск без указания сортировки — по релевантности, как раньше', () => {
+test('поиск без указания сортировки — по положению на панели, релевантность только отбирает', () => {
   const t = [
-    tab(1, 'Что-то', 'https://example.com/jaeger', { lastAccessed: 900 }),
-    tab(2, 'Jaeger UI', 'https://x.example/', { lastAccessed: 100 }),
+    tab(1, 'Jaeger UI', 'https://x.example/', { lastAccessed: 900 }),
+    tab(2, 'Что-то', 'https://example.com/jaeger', { lastAccessed: 100 }),
+    tab(3, 'Почта', 'https://mail.example/', { lastAccessed: 500 }),
   ];
   assert.deepEqual(ids(searchTabs(t, 'jaeger')), [2, 1]);
   assert.deepEqual(ids(searchTabs(t, 'jaeger', SORT_ACTIVITY)), [1, 2]);
+});
+
+test('arrangeResults в «Порядке»: разделы по положению, другие окна — по окну, затем справа налево', () => {
+  const t = [
+    tab(1, 'jira a', 'https://a.example', { windowId: 2, index: 4 }),
+    tab(2, 'jira b', 'https://b.example', { windowId: 1, index: 0, groupId: 8 }),
+    tab(3, 'jira', 'https://c.example', { windowId: 1, index: 1, groupId: 7 }),
+    tab(4, 'про jira', 'https://d.example', { windowId: 1, index: 3, groupId: 7 }),
+    tab(5, 'jira jira', 'https://e.example', { windowId: 2, index: 1 }),
+    tab(6, 'jira c', 'https://f.example', { windowId: 1, index: 2, groupId: 8 }),
+  ];
+  const rows = arrangeResults(t, 'jira', (x) => x.groupId === 7, SORT_ORDER);
+  assert.deepEqual(ids(rows), [4, 3, 6, 2, 1, 5]);
+  assert.deepEqual(rows.map((r) => r.current), [true, true, false, false, false, false]);
 });
 
 test('arrangeResults с активностью: текущая область по-прежнему выше остальных', () => {

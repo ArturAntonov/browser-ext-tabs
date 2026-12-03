@@ -6,7 +6,7 @@
 
 | Поле | Значение |
 |---|---|
-| Пакет | `tab-search.zip` — собирается `npm run zip` из папки `extension/` |
+| Пакет | `tab-search.zip` (`npm run zip`), версия **1.6.0** |
 | Категория | Productivity |
 | Иконка каталога | [store/icon-64.png](icon-64.png) (64×64), запасная [store/icon-128.png](icon-128.png) |
 | Промо-картинка | [store/promo-300x188.png](promo-300x188.png) — вкладка Promotional Image, размер 300×188 подтверждён в кабинете Opera. Перерисовать: `npm run promo` |
@@ -33,9 +33,11 @@
 - начните печатать — поиск идёт по заголовку, сайту и адресу, совпадения подсвечиваются;
 - сначала показываются совпадения в текущей группе, затем в других группах и окнах — с подписью, где лежит вкладка;
 - переключатель «Порядок / Активность» выбирает сортировку: как вкладки стоят в браузере или по времени последнего просмотра — так проще найти вкладку, с которой только что работали;
+- в режиме «Порядок» перетащите строку или нажмите Alt+↑/↓, чтобы переставить вкладку на панели браузера. Это работает и в результатах поиска, которые в этом режиме идут в порядке панели.
+- кнопка «↑» при наведении переносит вкладку в правый край её группы.
 - ↑/↓ — выбрать, Enter — перейти, «×» — закрыть вкладку.
 
-Вернуться назад: расширение помнит вкладку, с которой вы перешли. Строка «Вернуться» стоит первой в списке, а Ctrl+Shift+L (Cmd+Shift+L) переключает между двумя вкладками туда и обратно.
+Расширение запоминает вкладку, с которой вы перешли через поиск. Строка «Вернуться» стоит первой в списке. Нажмите Enter, чтобы вернуться на предыдущую вкладку.
 
 Группы вкладок: поддерживаются стандартные группы Chromium и группы Яндекс Браузера. Если браузер группы не отдаёт, поиск работает по текущему окну.
 
@@ -45,14 +47,14 @@
 
 ## English
 
-**Name:** Tab Search
+**Name:** Infinite Tab Search
 
 **Summary (one sentence):**
 Finds the tab you need among dozens of open ones by title, site or URL and shows which tab group it belongs to.
 
 **Description:**
 
-With many tabs open, finding the right one by eye takes too long. Tab Search opens a compact popup with your tabs and a search field.
+With many tabs open, finding the right one by eye takes too long. Infinite Tab Search opens a compact popup with your tabs and a search field.
 
 How to use:
 - click the toolbar button or press Ctrl+Shift+K (Cmd+Shift+K on macOS);
@@ -60,20 +62,34 @@ How to use:
 - tabs with identical titles show their full address, so they are easy to tell apart;
 - start typing to search by title, site and URL, with matches highlighted;
 - matches in the current group come first, then other groups and windows, each labelled with where the tab is;
-- the "Порядок / Активность" (Order / Activity) switch sorts tabs by their position in the browser or by when you last viewed them, so the tab you just worked with is easy to find;
+- the Order / Activity switch sorts tabs by their position in the browser or by when you last viewed them, so the tab you just worked with is easy to find;
+- in Order mode, drag a row or press Alt+↑/↓ to move the tab on the browser's tab bar. This also works in search results, which follow the tab bar order in this mode.
+- the ↑ button appears on hover and moves the tab to the right end of its group.
 - ↑/↓ to select, Enter to switch, "×" to close a tab.
 
-Go back: the extension remembers the tab you came from. The "Go back" row is first in the list, and Ctrl+Shift+L (Cmd+Shift+L) toggles between the two tabs.
+The extension remembers the tab you left when you switched via search. The "Go back" row appears first in the list. Press Enter to return to that tab.
 
 Tab groups: standard Chromium tab groups and Yandex Browser groups are supported. If the browser does not expose groups, search covers the current window.
 
 Privacy: no network requests, nothing is sent anywhere. Tab data is used only inside the popup.
 
-Note: the interface is currently in Russian.
+The interface is available in English and Russian.
 
 ## Что нового (changelog для версий)
 
-### 1.5.0 (после 1.3.0; в Opera пока 1.1.0)
+### 1.6.0
+
+**RU**
+
+- Переставляйте вкладки перетаскиванием или клавишами Alt+↑/↓ в режиме «Порядок». Перенос работает в обычном списке и в результатах поиска.
+- Результаты поиска в режиме «Порядок» следуют порядку вкладок на панели браузера.
+
+**EN**
+
+- Drag tabs or press Alt+↑/↓ to reorder them in Order mode. This works in the main list and in search results.
+- Search results in Order mode follow the order of tabs on the browser's tab bar.
+
+### 1.5.0
 
 RU:
 - Кнопка «↑» при наведении на строку переносит вкладку в правый край панели вкладок (в режиме «Порядок» — наверх списка). Вкладка остаётся в своей группе. Работает в любом режиме, в том числе в поиске.
@@ -83,7 +99,7 @@ EN:
 - An "↑" button on hover moves a tab to the end of the tab bar (the top of the list in "Order" mode). The tab stays in its group. Works in every mode, including search.
 - English and Russian interface (1.4.0); the English name is Infinite Tab Search.
 
-### 1.3.0 (в Opera пока 1.1.0, эти изменения войдут в следующее обновление)
+### 1.3.0
 
 RU:
 - Переключатель сортировки «Порядок / Активность» для списка и результатов поиска. «Активность» ставит выше вкладки, которые недавно просматривали, — удобно, когда много вкладок с одинаковым заголовком. Выбор запоминается.
@@ -113,9 +129,15 @@ EN:
 
 ## Обоснование разрешений (если спросят на ревью)
 
-- `tabs` — заголовки и адреса вкладок для поиска, переключение на найденную вкладку, закрытие по «×».
+- `tabs` — чтение заголовков и адресов для поиска и времени просмотра для сортировки. Разрешение также нужно для переключения, закрытия и перестановки вкладок по действию пользователя.
 - `tabGroups` — названия и цвета групп вкладок для подписей.
-- `storage` — помнить вкладку для «Вернуться» (сессионное хранилище).
+- `storage` — помнить вкладку для «Вернуться», отметку о прочтении уведомления и выбранную сортировку.
+
+## Обновление до 1.6.0
+
+1. Загрузи `tab-search.zip` в кабинете Opera Add-ons.
+2. На вкладке **Versions** у версии 1.6.0 обнови описания и список изменений на русском и английском и проверь, что прикреплены скриншоты. Если в магазине всё ещё 1.1.0, в список изменений включи также пункты из 1.3.0 и 1.5.0.
+3. Отправь версию на проверку из кабинета.
 
 ## Третий скриншот: расширение в браузере
 

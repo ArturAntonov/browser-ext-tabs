@@ -98,10 +98,11 @@ body {
 }
 
 .item {
+  position: relative; /* линия вставки при перетаскивании рисуется от края строки */
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 10px;
+  padding: 6px 10px 6px 6px;
   cursor: pointer;
 }
 
@@ -219,13 +220,60 @@ mark {
   border-bottom: 1px solid var(--border);
 }
 
-.return-icon {
+/* Слот 16 px слева у каждой строки: ручка, «↩» у строки «Вернуться» или пусто — значки сайтов стоят ровно */
+.slot {
   flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 16px;
+  height: 16px;
+  margin-right: -4px; /* ручка относится к строке, а не к значку: ставим её поближе */
+}
+
+.return-icon {
   color: var(--accent);
   font-size: 15px;
-  text-align: center;
 }
+
+/* Ручка перетаскивания — шесть точек: в покое бледная, при наведении на строку ярче */
+.grip {
+  opacity: 0.35;
+  cursor: grab;
+}
+
+.grip::before {
+  content: "";
+  width: 8px;
+  height: 12px;
+  background: radial-gradient(circle, var(--muted) 1.1px, transparent 1.5px) 0 0 / 4px 4px;
+}
+
+.item:hover .grip, .item[aria-selected="true"] .grip { opacity: 1; }
+
+/* Перетаскивание: тащимая строка полупрозрачная, линия вставки 2 px на стыке строк */
+.item.dragging { opacity: 0.5; }
+
+.item.drop-above::after, .item.drop-below::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1; /* поверх фона соседней строки */
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.item.drop-above::after { top: -1px; }
+.item.drop-below::after { bottom: -1px; }
+
+body.dragging, body.dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+body.drop-forbidden, body.drop-forbidden * { cursor: not-allowed !important; }
 
 .badge {
   display: inline-block;

@@ -2,7 +2,7 @@
 
 Расширение «Поиск по вкладкам» (в английской версии — Infinite Tab Search).
 
-Дата вступления в силу: 15 октября 2026 г. Обновлено: 25 октября 2026 г. (версия 1.4.0: добавлен английский язык).
+Дата вступления в силу: 15 октября 2026 г. Обновлено: 1 декабря 2026 г. (версия 1.6.0: перестановка вкладок перетаскиванием).
 
 ## Коротко
 
@@ -36,7 +36,7 @@
 
 ## Разрешения
 
-- `tabs` — читать заголовки, адреса и время последнего просмотра вкладок, переключаться на найденную вкладку, закрывать её по кнопке «×» и переносить в правый край её группы по кнопке «↑».
+- `tabs` — читать заголовки, адреса и время последнего просмотра вкладок, переключаться на найденную вкладку, закрывать её по кнопке «×», переносить в правый край её группы по кнопке «↑» и переставлять вкладки, когда вы перетаскиваете их в окне расширения (или нажимаете Alt+↑/↓). Новый порядок нигде не хранится: меняется только порядок вкладок в самом браузере.
 - `tabGroups` — читать названия и цвета групп вкладок.
 - `storage` — помнить вкладку для «Вернуться», отметку, что вы прочитали уведомление при первом запуске, и выбранную сортировку.
 
@@ -50,7 +50,7 @@
 
 The extension is called "Поиск по вкладкам" in Russian.
 
-Effective date: October 15, 2026. Updated: October 25, 2026 (version 1.4.0: English added).
+Effective date: October 15, 2026. Updated: December 1, 2026 (version 1.6.0: reordering tabs by dragging).
 
 The extension does not collect, store on any server, or share your data. Everything happens inside your browser.
 
@@ -62,6 +62,6 @@ The extension does not collect, store on any server, or share your data. Everyth
 
 **Diagnostics button.** When clicked, copies a technical report to the clipboard (available tab fields, domains and the first 30 characters of tab titles). It is not sent anywhere.
 
-**Permissions.** `tabs` — read tab titles, URLs and last-viewed times, switch to a tab, close a tab with the "×" button, move a tab to the far end of its group with the "↑" button. `tabGroups` — read tab group names and colors. `storage` — remember the tab for "Go back" the flag that you read the first-launch notice, and your sort choice.
+**Permissions.** `tabs` — read tab titles, URLs and last-viewed times, switch to a tab, close a tab with the "×" button, move a tab to the far end of its group with the "↑" button, and reorder tabs when you drag them in the popup (or press Alt+↑/↓). The new order is not stored anywhere: only the order of tabs in the browser itself changes. `tabGroups` — read tab group names and colors. `storage` — remember the tab for "Go back" the flag that you read the first-launch notice, and your sort choice.
 
 **Contact:** artur_septem@vk.com
